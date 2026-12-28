@@ -1,10 +1,27 @@
-// 1. Paste your two values from Supabase here
 const URL_ = "https://tffdngbaiawpkqibiaox.supabase.co";
-const KEY = "sb_publishable_gTjlQdNzBOqW-0xpu4etNA_6oXa2B9n"; // never the secret or service_role key
+const KEY = "Psb_publishable_gTjlQdNzBOqW-0xpu4etNA_6oXa2B9n"; // never the secret or service_role key
 
 const view = document.getElementById("view");
 const $ = id => document.getElementById(id);
 const esc = t => String(t ?? "").replace(/[&<>"']/g, c => "&#" + c.charCodeAt(0) + ";");
+// Formatting: stored as Markdown, cleaned before display
+const fmt = t => DOMPurify.sanitize(marked.parse(t || "", { breaks: true }), { FORBID_TAGS: ["style", "form", "input", "button"], FORBID_ATTR: ["style", "class", "id"] });
+const plain = t => new DOMParser().parseFromString(fmt(t), "text/html").body.textContent;
+const marks = { Bold: ["**", "**"], Italic: ["*", "*"], Heading: ["## ", ""], Quote: ["> ", ""], List: ["- ", ""], Link: ["[", "](https://)"] };
+const toolbar = () => `<div class="tools">${Object.keys(marks).map(k => `<button type="button" data-f="${k}">${k}</button>`).join("")}</div>`;
+const preview = () => { if ($("pv")) $("pv").innerHTML = fmt($("b").value); };
+document.addEventListener("input", e => { if (e.target.id === "b") preview(); });
+document.addEventListener("click", e => {
+  const k = e.target.dataset.f;
+  if (!k) return;
+  const b = $("b"), [open, close] = marks[k];
+  const start = b.selectionStart, sel = b.value.slice(start, b.selectionEnd);
+  const block = !close, lead = block && start && b.value[start - 1] !== "\n" ? "\n\n" : "";
+  const text = block ? (sel || "text").split("\n").map(l => open + l).join("\n") : open + (sel || "text") + close;
+  b.setRangeText(lead + text, start, b.selectionEnd, "end");
+  b.focus(); preview();
+});
+
 let db, me = null, posts = [], about = "";
 
 function render(note = "") {
@@ -17,16 +34,16 @@ function render(note = "") {
   }
   const p = posts.find(x => String(x.id) === (cmd === "write" ? id : h));
   if (me.is_owner && cmd === "write") {
-    view.innerHTML = `<h1>${p ? "Edit post" : "New post"}</h1><label>Title<input id="t" value="${esc(p?.title)}"></label><label>Post<textarea id="b" rows="12">${esc(p?.body)}</textarea></label><button data-a="save" data-id="${p?.id ?? ""}">Save post</button><p role="status">${esc(note)}</p>`;
+    view.innerHTML = `<h1>${p ? "Edit post" : "New post"}</h1><label>Title<input id="t" value="${esc(p?.title)}"></label>${toolbar()}<textarea id="b" rows="12" aria-label="Post">${esc(p?.body)}</textarea><p>Preview</p><div id="pv" class="md">${fmt(p?.body)}</div><button data-a="save" data-id="${p?.id ?? ""}">Save post</button><p role="status">${esc(note)}</p>`;
   } else if (h === "about") {
     view.innerHTML = `<h1>About me</h1>` + (me.is_owner
-      ? `<textarea id="b" rows="8">${esc(about)}</textarea><button data-a="about">Save changes</button><p role="status">${esc(note)}</p>`
-      : `<p class="body">${esc(about)}</p>`);
+      ? `${toolbar()}<textarea id="b" rows="8">${esc(about)}</textarea><button data-a="about">Save changes</button><p role="status">${esc(note)}</p>`
+      : `<div class="md">${fmt(about)}</div>`);
   } else if (p) {
-    view.innerHTML = `<h1>${esc(p.title)}</h1><p>${new Date(p.created_at).toDateString()}</p><p class="body">${esc(p.body)}</p>` +
+    view.innerHTML = `<h1>${esc(p.title)}</h1><p>${new Date(p.created_at).toDateString()}</p><div class="md">${fmt(p.body)}</div>` +
       (me.is_owner ? `<a href="#write-${p.id}">Edit</a> <button data-a="del" data-id="${p.id}">Delete post</button>` : "");
   } else {
-    view.innerHTML = `<h1>A bit of everything</h1>` + (posts.map(x => `<article><h2><a href="#${x.id}">${esc(x.title)}</a></h2><p>${esc(x.body.slice(0, 180))}</p></article>`).join("") || "<p>No posts yet.</p>");
+    view.innerHTML = `<h1>A bit of everything</h1>` + (posts.map(x => `<article><h2><a href="#${x.id}">${esc(x.title)}</a></h2><p>${esc(plain(x.body).slice(0, 180))}</p></article>`).join("") || "<p>No posts yet.</p>");
   }
 }
 
