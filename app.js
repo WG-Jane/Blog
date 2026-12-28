@@ -1,5 +1,5 @@
 const URL_ = "https://tffdngbaiawpkqibiaox.supabase.co";
-const KEY = "Psb_publishable_gTjlQdNzBOqW-0xpu4etNA_6oXa2B9n"; // never the secret or service_role key
+const KEY = "sb_publishable_gTjlQdNzBOqW-0xpu4etNA_6oXa2B9n"; // never the secret or service_role key
 
 const view = document.getElementById("view");
 const $ = id => document.getElementById(id);
