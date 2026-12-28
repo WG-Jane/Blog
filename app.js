@@ -65,7 +65,7 @@ document.addEventListener("click", async e => {
   let r = {};
   if (a === "in") {
     r = await db.auth.signInWithPassword({ email: $("email").value.trim(), password: $("pass").value });
-    if (r.error) return render("Wrong email or password.");
+        if (r.error) return render(r.error.message);
   } else if (a === "out") {
     await db.auth.signOut();
   } else if (a === "del") {
