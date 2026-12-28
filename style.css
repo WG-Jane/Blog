@@ -1,0 +1,14 @@
+:root{color-scheme:light dark;--bg:#eef2f0;--ink:#2a1f35;--line:#c9d1cf;--link:#2f46b8;--mark:#f2b63d}
+@media (prefers-color-scheme:dark){:root{--bg:#1d1724;--ink:#eee9f3;--line:#41374d;--link:#a9b8ff;--mark:#8a5f0c}}
+*{box-sizing:border-box}
+body{max-width:42rem;margin:auto;padding:1.5rem 1.25rem 4rem;background:var(--bg);color:var(--ink);font:1.125rem/1.65 "Source Serif 4",Georgia,serif}
+h1,h2,nav,button{font-family:"Bricolage Grotesque",system-ui,sans-serif}
+h1{font-size:clamp(2.6rem,11vw,4.5rem);line-height:1;margin:2.5rem 0 1rem;text-decoration:underline var(--mark) .15em}
+h2{margin:0;line-height:1.2}
+nav{display:flex;gap:1.25rem;align-items:center}
+[hidden]{display:none!important}
+a{color:var(--link)}
+article{border-top:1px solid var(--line);padding:1.5rem 0}
+input,textarea{display:block;width:100%;margin:.25rem 0 1rem;padding:.6rem;font:inherit;background:transparent;color:inherit;border:1px solid var(--line);border-radius:.4rem}
+button{font-size:1rem;background:none;color:inherit;border:1px solid var(--line);border-radius:2rem;padding:.35rem .9rem;cursor:pointer}
+.body{white-space:pre-wrap;overflow-wrap:anywhere}
