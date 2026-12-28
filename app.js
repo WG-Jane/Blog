@@ -22,7 +22,11 @@ document.addEventListener("click", e => {
   b.focus(); preview();
 });
 
-let db, me = null, posts = [], about = "";
+let db, me = null, posts = [], about = "", comments = [];
+
+const commentsFor = post => `<h2>Comments</h2>` +
+  (comments.filter(c => c.post_id === post.id).map(c => `<article><strong>${esc(c.name)}</strong><p style="white-space:pre-wrap">${esc(c.body)}</p>${me.is_owner || c.user_id === me.uid ? `<button data-a="delc" data-id="${c.id}">Delete comment</button>` : ""}</article>`).join("") || "<p>No comments yet.</p>") +
+  `<label>Your name<input id="cn" maxlength="60"></label><label>Comment<textarea id="cb" rows="4" maxlength="2000"></textarea></label><button data-a="comment" data-id="${post.id}">Post comment</button><p role="status"></p>`;
 
 function render(note = "") {
   const h = location.hash.slice(1), [cmd, id] = h.split("-");
@@ -41,7 +45,7 @@ function render(note = "") {
       : `<div class="md">${fmt(about)}</div>`);
   } else if (p) {
     view.innerHTML = `<h1>${esc(p.title)}</h1><p>${new Date(p.created_at).toDateString()}</p><div class="md">${fmt(p.body)}</div>` +
-      (me.is_owner ? `<a href="#write-${p.id}">Edit</a> <button data-a="del" data-id="${p.id}">Delete post</button>` : "");
+      (me.is_owner ? `<a href="#write-${p.id}">Edit</a> <button data-a="del" data-id="${p.id}">Delete post</button>` : "") + commentsFor(p);
   } else {
     view.innerHTML = `<h1>A bit of everything</h1>` + (posts.map(x => `<article><h2><a href="#${x.id}">${esc(x.title)}</a></h2><p>${esc(plain(x.body).slice(0, 180))}</p></article>`).join("") || "<p>No posts yet.</p>");
   }
@@ -53,8 +57,10 @@ async function load() {
   if (!user) return render();
   const m = await db.from("members").select("is_owner").maybeSingle();
   if (m.error || !m.data) return render(m.error ? "Couldn’t check your access. Reload to try again." : "This account hasn’t been given access.");
-  me = m.data;
+  me = { ...m.data, uid: user.id };
   const [a, b] = await Promise.all([db.from("posts").select("*").order("created_at", { ascending: false }), db.from("site").select("about").maybeSingle()]);
+  const c = await db.from("comments").select("*").order("created_at");
+  comments = c.data || [];
   posts = a.data || []; about = b.data?.about || "";
   render();
 }
@@ -72,6 +78,16 @@ document.addEventListener("click", async e => {
     if (!confirm("Delete this post?")) return;
     r = await db.from("posts").delete().eq("id", id);
     location.hash = "home";
+  } else if (a === "comment") {
+    const row = { post_id: Number(id), name: $("cn").value.trim(), body: $("cb").value.trim() };
+    const status = view.querySelector("[role=status]");
+    if (!row.name || !row.body) { status.textContent = "Add your name and a comment."; return; }
+    e.target.disabled = true;
+    r = await db.from("comments").insert(row);
+    if (r.error) { e.target.disabled = false; status.textContent = "That didn’t post. Please try again."; return; }
+  } else if (a === "delc") {
+    if (!confirm("Delete this comment?")) return;
+    await db.from("comments").delete().eq("id", id);
   } else {
     const status = view.querySelector("[role=status]");
     if (a === "about") r = await db.from("site").upsert({ id: 1, about: $("b").value });
